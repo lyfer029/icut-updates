@@ -30,9 +30,10 @@ button:active{background:#ddd}
 <body>
 <main>
 <div class="logo">iCut</div>
-<h1>Все функции по подписке</h1>
-<ul><li>Монтаж шортсов и стиль</li><li>Копия монтажа и уникализация</li><li>Постинг и расписание</li><li>Залипалки и вырезки стримов</li></ul>
+<h1>Доступ к iCut</h1>
 <form id="f" novalidate>
+<fieldset id="kinds"><legend>Что открыть</legend></fieldset>
+<p id="what"></p>
 <fieldset id="terms"><legend>На сколько</legend></fieldset>
 <p id="about"></p>
 <label for="code">Код компьютера</label>
@@ -45,20 +46,29 @@ button:active{background:#ddd}
 <script>
 const t = window.Telegram && Telegram.WebApp, say = document.getElementById('say'), code = document.getElementById('code');
 // the bot sets the price itself; here it is only shown
-const cost = (new URLSearchParams(location.search).get('p') || '').split(',').map(x => parseInt(x, 10)), about = document.getElementById('about');
-[[1, '1 день'], [7, '1 неделя'], [14, '2 недели'], [30, '1 месяц'], [182, 'Полгода'], [365, '1 год']].forEach(([days, name], i) => {
-  if (cost[i] === 0) return; const l = document.createElement('label'), r = document.createElement('input'), n = document.createElement('span'), c = document.createElement('span');
-  l.className = 'term'; r.type = 'radio'; r.name = 'term'; r.value = days; n.textContent = name; c.textContent = cost[i] > 0 ? cost[i] + ' ⭐' : ''; l.append(r, n, c); document.getElementById('terms').append(l);
-  r.onchange = () => { about.textContent = 'На одном компьютере. ' + (days === 30 ? 'Продлевается само, отключить можно в любой момент.' : 'Оплата один раз, само не продлевается.'); };
-});
-const first = document.querySelector('[value="30"]') || document.querySelector('[name=term]'); if (first) { first.checked = true; first.onchange(); }
+const q = new URLSearchParams(location.search), list = n => (q.get(n) || '').split(',').map(x => parseInt(x, 10)), about = document.getElementById('about'), what = document.getElementById('what');
+const kinds = [[1, 'Только монтаж', 'Монтаж шортсов и стиль.', list('m')], [31, 'Всё', 'Монтаж, стиль, копия монтажа, уникализация, постинг, расписание, залипалки и вырезки стримов.', list('p')]].filter(k => k[3].some(x => x !== 0));
+function pill(box, group, value, left, right) {
+  const l = document.createElement('label'), r = document.createElement('input'), a = document.createElement('span'), b = document.createElement('span');
+  l.className = 'term'; r.type = 'radio'; r.name = group; r.value = value; a.textContent = left; b.textContent = right; l.append(r, a, b); document.getElementById(box).append(l); return r;
+}
+function prices(cost) {
+  const was = (document.querySelector('[name=term]:checked') || {}).value || '30'; document.querySelectorAll('#terms .term').forEach(x => x.remove());
+  [[1, '1 день'], [7, '1 неделя'], [14, '2 недели'], [30, '1 месяц'], [182, 'Полгода'], [365, '1 год']].forEach(([days, name], i) => {
+    if (cost[i] === 0) return; const r = pill('terms', 'term', days, name, cost[i] > 0 ? cost[i] + ' ⭐' : '');
+    r.onchange = () => { about.textContent = 'На одном компьютере. ' + (days === 30 ? 'Продлевается само, отключить можно в любой момент.' : 'Оплата один раз, само не продлевается.'); };
+  });
+  const r = document.querySelector('[name=term][value="' + was + '"]') || document.querySelector('[name=term]'); if (r) { r.checked = true; r.onchange(); }
+}
+kinds.forEach(([value, name, text, cost]) => { const r = pill('kinds', 'kind', value, name, ''); r.onchange = () => { what.textContent = text; prices(cost); }; });
+const last = [...document.querySelectorAll('[name=kind]')].pop(); if (last) { last.checked = true; last.onchange(); }
 if (t) { t.ready(); t.expand(); }
 code.oninput = () => { say.textContent = ''; };
 document.getElementById('f').onsubmit = e => {
   e.preventDefault(); const v = code.value.replace(/[\s-]/g, '').toUpperCase();
   if (!/^[0-9A-F]{16}$/.test(v)) { say.textContent = 'В коде 16 знаков: цифры и буквы от A до F. Скопируй его из iCut.'; code.focus(); return; }
   if (!t || !t.initDataUnsafe || !t.platform || t.platform === 'unknown') { say.textContent = 'Открой эту страницу кнопкой «Купить подписку» в боте.'; return; }
-  t.sendData(document.querySelector('[name=term]:checked').value + ':' + v);
+  t.sendData(document.querySelector('[name=kind]:checked').value + ':' + document.querySelector('[name=term]:checked').value + ':' + v);
 };
 </script>
 </body>
