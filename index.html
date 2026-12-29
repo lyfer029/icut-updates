@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iCut: подписка</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#000;color:#fff;font:16px/1.45 "Segoe UI",system-ui,sans-serif;padding:28px 20px 32px}
+main{max-width:440px;margin:0 auto}
+.logo{font-size:30px;font-weight:900;letter-spacing:-.02em}
+h1{font-size:28px;line-height:1.15;margin:36px 0 10px;text-wrap:balance}
+p{margin:0 0 14px;color:#c4c4c4}
+fieldset{border:0;padding:0;margin:0 0 14px}legend{font-weight:600;padding:0;margin-bottom:8px}
+.term{display:flex;align-items:center;justify-content:space-between;height:52px;margin:0 0 8px;padding:0 22px;border:1px solid #555;border-radius:26px;background:#111;cursor:pointer}
+.term input{position:absolute;opacity:0;width:1px;height:1px}
+.term:has(:checked){background:#fff;color:#000;border-color:#fff}.term:has(:focus-visible){outline:2px solid #fff;outline-offset:3px}
+ul{padding-left:20px;margin:0 0 28px}li{margin:6px 0}
+label{display:block;font-weight:600;margin-bottom:8px}
+#code{width:100%;height:54px;border:1px solid #555;border-radius:27px;background:#111;color:#fff;padding:0 22px;font:600 17px "Segoe UI",system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+#code::placeholder{color:#8a8a8a;font-weight:400}
+#code:focus-visible,button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+#say{min-height:24px;margin:8px 0 12px;color:#ffb4a8;font-size:15px}
+button{width:100%;height:56px;border:0;border-radius:28px;background:#fff;color:#000;font:700 17px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+button:active{background:#ddd}
+.small{font-size:14px;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+<div class="logo">iCut</div>
+<h1>Все функции по подписке</h1>
+<ul><li>Монтаж шортсов и стиль</li><li>Копия монтажа и уникализация</li><li>Постинг и расписание</li><li>Залипалки и вырезки стримов</li></ul>
+<form id="f" novalidate>
+<fieldset id="terms"><legend>На сколько</legend></fieldset>
+<p id="about"></p>
+<label for="code">Код компьютера</label>
+<input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="16 цифр и букв" aria-describedby="say hint">
+<div id="say" role="alert"></div>
+<button>Перейти к оплате</button>
+<p class="small" id="hint">Код показывает iCut в окне «Нужна подписка». После оплаты iCut включится сам, ключ вводить не нужно.</p>
+</form>
+</main>
+<script>
+const t = window.Telegram && Telegram.WebApp, say = document.getElementById('say'), code = document.getElementById('code');
+// the bot sets the price itself; here it is only shown
+const cost = (new URLSearchParams(location.search).get('p') || '').split(',').map(x => parseInt(x, 10)), about = document.getElementById('about');
+[[1, '1 день'], [7, '1 неделя'], [14, '2 недели'], [30, '1 месяц'], [182, 'Полгода'], [365, '1 год']].forEach(([days, name], i) => {
+  if (cost[i] === 0) return; const l = document.createElement('label'), r = document.createElement('input'), n = document.createElement('span'), c = document.createElement('span');
+  l.className = 'term'; r.type = 'radio'; r.name = 'term'; r.value = days; n.textContent = name; c.textContent = cost[i] > 0 ? cost[i] + ' ⭐' : ''; l.append(r, n, c); document.getElementById('terms').append(l);
+  r.onchange = () => { about.textContent = 'На одном компьютере. ' + (days === 30 ? 'Продлевается само, отключить можно в любой момент.' : 'Оплата один раз, само не продлевается.'); };
+});
+const first = document.querySelector('[value="30"]') || document.querySelector('[name=term]'); if (first) { first.checked = true; first.onchange(); }
+if (t) { t.ready(); t.expand(); }
+code.oninput = () => { say.textContent = ''; };
+document.getElementById('f').onsubmit = e => {
+  e.preventDefault(); const v = code.value.replace(/[\s-]/g, '').toUpperCase();
+  if (!/^[0-9A-F]{16}$/.test(v)) { say.textContent = 'В коде 16 знаков: цифры и буквы от A до F. Скопируй его из iCut.'; code.focus(); return; }
+  if (!t || !t.initDataUnsafe || !t.platform || t.platform === 'unknown') { say.textContent = 'Открой эту страницу кнопкой «Купить подписку» в боте.'; return; }
+  t.sendData(document.querySelector('[name=term]:checked').value + ':' + v);
+};
+</script>
+</body>
+</html>
